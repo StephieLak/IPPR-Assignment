@@ -6,6 +6,7 @@ TUMOR B - LOADING AND NORMALIZATION (the finished part of the final code)
 
 """
 import csv
+import os
 import numpy as np
 import nibabel as nib
 import matplotlib.pyplot as plt
@@ -13,7 +14,8 @@ from pathlib import Path
 from skimage.filters import threshold_otsu
 
 # ---------------- SETTINGS ----------------
-DATASET_ROOT = Path(r"C:\Users\steph\kits23\dataset")
+# Set the KITS23_DATASET environment variable to point at your own copy of the dataset.
+DATASET_ROOT = Path(os.environ.get("KITS23_DATASET", r"C:\Users\steph\kits23\dataset"))
 IMAGE_LIST = Path(__file__).resolve().parent / "selected_slices.csv"   # columns: image_id, set, case, slice
 LOW_PERCENTILE, HIGH_PERCENTILE = 1, 99      # percentile clipping
 LABEL_KIDNEY, LABEL_TUMOR = 1, 2             # ASSUMED labels (README still to confirm)

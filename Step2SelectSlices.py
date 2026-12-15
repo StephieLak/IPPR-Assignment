@@ -15,13 +15,15 @@ Phase 1 (that is Step 3), and no Hounsfield Units are used.
 Nothing in the dataset is changed, renamed or moved.
 """
 import csv
+import os
 import numpy as np
 import nibabel as nib
 import matplotlib.pyplot as plt
 from pathlib import Path
 
 # ---------- SETTINGS ----------
-DATASET_ROOT = Path(r"C:\Users\steph\kits23\dataset")
+# Set the KITS23_DATASET environment variable to point at your own copy of the dataset.
+DATASET_ROOT = Path(os.environ.get("KITS23_DATASET", r"C:\Users\steph\kits23\dataset"))
 OUTPUT_FOLDER = Path(__file__).resolve().parent        # CSV and pictures are saved here
 
 # Test images: one slice from each of these 10 cases (the middle usable slice).
