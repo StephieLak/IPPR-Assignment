@@ -1,7 +1,7 @@
 """
 TUMOR B - PHASE 1: IMAGE ENHANCEMENT (six algorithms)
 
-All six algorithms start from the SAME normalized image (from LoadDataAndNormalise.py).
+All six algorithms start from the SAME normalized image (from TumourB_Load_Normalise.py).
 They are never chained: no algorithm uses the output of another one.
 
     Spatial   : anisotropic diffusion, median filter
@@ -15,14 +15,14 @@ Run this file to see the six results for one image, with a small table:
     CNR  = |mean tumour - mean kidney| / std of kidney (higher = tumour stands out more).
            This uses the ground-truth masks to MEASURE the result only (evaluation).
 
-Needs: numpy, opencv-python, scikit-image, matplotlib, and LoadDataAndNormalise.py
+Needs: numpy, opencv-python, scikit-image, matplotlib, and TumourB_Load_Normalise.py
 """
 import numpy as np
 import cv2
 import matplotlib.pyplot as plt
 from skimage.metrics import peak_signal_noise_ratio
 
-from LoadDataAndNormalise import list_images, load_image
+from TumourB_Load_Normalise import list_images, load_image
 
 # =====================================================================
 #                              SETTINGS
@@ -155,7 +155,7 @@ def cnr(image, tumor_mask, kidney_mask):
 #                  DEMO: run this file to see one image
 # =====================================================================
 if __name__ == "__main__":
-    EXAMPLE_IMAGE_ID = "case00040_z066"          # any image_id from selected_slices.csv
+    EXAMPLE_IMAGE_ID = "case00024_z036"          # any image_id from list_images() (TumourB_Selected_Slices.csv)
 
     chosen = next(r for r in list_images() if r["image_id"] == EXAMPLE_IMAGE_ID)
     data = load_image(chosen["case"], chosen["slice"])

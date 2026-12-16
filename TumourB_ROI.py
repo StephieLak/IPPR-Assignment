@@ -14,7 +14,7 @@ Idea (anatomy, in simple steps)
 
 The result is a MASK (True = search here). Phase 2 may only look inside this mask.
 This is a coarse region, not an exact kidney outline. To measure how much of the tumour it
-covers, run RoiDiagnostic.py (that uses the ground truth, for EVALUATION ONLY).
+covers, see Archive/ROIDiagnostic.py (it uses the ground truth, for EVALUATION ONLY).
 
 Needs: numpy, opencv-python, scikit-image, scipy
 """

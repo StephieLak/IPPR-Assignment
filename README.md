@@ -6,10 +6,11 @@ Enhancement and segmentation of kidney tumours in CT slices from the
 - **Phase 1:** image enhancement (anisotropic diffusion, median filter, histogram
   equalization, CLAHE, Butterworth low-pass, homomorphic filter), compared with PSNR and CNR.
 - **Phase 2:** tumour segmentation inside an automatically found kidney region of interest.
+- **Phase 3:** 30 features measured on each image and its predicted tumour mask.
 
 ## Setup
 
-1. Install Python 3 (Tkinter comes with the standard Windows installer), then:
+1. Install Python 3, then:
 
    ```bash
    pip install -r requirements.txt
@@ -42,23 +43,26 @@ Enhancement and segmentation of kidney tumours in CT slices from the
 
 ## Running
 
+Run each step from this folder:
+
 ```bash
-python MainInterface.py
+python TumourB_Load_Normalise.py      # load and normalize one example image
+python TumourB_Phase1.py              # the six enhancement results for one image, with PSNR / CNR
+python TumourB_Phase2.py train        # segment the training images (add "adaptive" for method 2)
+python TumourB_Phase3.py train        # write the features to TumourB_Features.csv
 ```
 
-Opens the main interface: pick an image on the left to see every processing step for it.
+Only run `TumourB_Phase3.py test` once, with the final settings.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `MainInterface.py` | Tkinter interface showing every step for a chosen image |
-| `LoadDataAndNormalise.py` | Loads a CT slice and normalizes it to 8-bit |
-| `Step2SelectSlices.py` | Chooses the training/test slices and writes `selected_slices.csv` |
-| `Phase1.py` | Phase 1 enhancement algorithms and metrics |
-| `Phase1Compare.py`, `Phase1Diagnosis.py` | Phase 1 comparisons and diagnostics |
-| `Phase2.py` | Phase 2 tumour segmentation |
-| `Phase2Compare.py`, `Phase2Diagnosis.py` | Phase 2 comparisons and diagnostics |
-| `AutoROI.py`, `KidneyROI.py` | Automatic region-of-interest detection |
-| `SurveyCNR.py` | Contrast-to-noise ratio survey across cases |
+| `TumourB_Load_Normalise.py` | Loads a CT slice and normalizes it to 8-bit |
+| `TumourB_ROI.py` | Automatic region-of-interest detection |
+| `TumourB_Phase1.py` | Phase 1 enhancement algorithms and metrics |
+| `TumourB_Phase2.py` | Phase 2 tumour segmentation |
+| `TumourB_Phase3.py` | Phase 3 feature extraction |
+| `TumourB_Selected_Slices.csv` | The chosen training and test slices |
+| `Archive/` | Earlier scripts and results |
 | `*.csv`, `*.png` | Saved results and figures |

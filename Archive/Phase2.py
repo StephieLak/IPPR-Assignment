@@ -16,6 +16,7 @@ Needs: numpy, opencv-python, scikit-image, matplotlib, and the other main files.
 """
 import numpy as np
 import cv2
+from skimage.filters import threshold_multiotsu
 import matplotlib.pyplot as plt
 
 from LoadDataAndNormalise import list_images, load_image
@@ -25,7 +26,7 @@ from AutoROI import find_roi
 # =====================================================================
 #                              SETTINGS
 # =====================================================================
-IMAGE_ID = None                    # None = the first training image. Or e.g. "case00040_z066"
+IMAGE_ID = "case00044_z031"                    # None = the first training image. Or e.g. "case00040_z066"
 SEGMENTATION_INPUT = "Anisotropic diffusion"   # which Phase 1 output is segmented
                                    # (or "Median filter", "CLAHE", ...)
 
@@ -34,6 +35,8 @@ SEGMENTATION_INPUT = "Anisotropic diffusion"   # which Phase 1 output is segment
 TUMOR_POLARITY = "darker"
 
 SKIP_FAT = True                    # remove the very dark fat from the ROI before segmenting
+FAT_CLASSES = 2                    # Otsu classes for the fat cut: 2 = ordinary Otsu (the first version),
+                                   # 3 or 4 = Multi-Otsu, cut = the LOWEST threshold (fat only)
 
 ADAPTIVE_BLOCK_SIZE, ADAPTIVE_C = 31, 2   # window size (must be an odd number) and the offset
 ADAPTIVE_OPEN_KERNEL = 3                  # removes tiny specks
@@ -51,12 +54,14 @@ MIN_COMPONENT_SIZE = 30            # blobs smaller than this many pixels are del
 def candidate_area(image, roi):
     """Pixels of the ROI that are worth looking at.
     Fat is very dark and would fool the thresholds, so (if SKIP_FAT) the darkest group
-    of pixels inside the ROI is removed. 'Darkest group' = below Otsu's value computed
-    on the ROI pixels only. Uses the image only."""
+    of pixels inside the ROI is removed. 'Darkest group' = below the lowest Otsu cut computed
+    on the ROI pixels only (FAT_CLASSES says how many classes). Uses the image only."""
     area = roi.copy()
     if SKIP_FAT and area.sum() > 50:
-        pixels = image[area].reshape(-1, 1)
-        level, _ = cv2.threshold(pixels, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        if FAT_CLASSES == 2:
+            level, _ = cv2.threshold(image[area].reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        else:
+            level = threshold_multiotsu(image[area], classes=FAT_CLASSES)[0]     # lowest cut = fat
         area = area & (image > level)
     return area
 

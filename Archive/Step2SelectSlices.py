@@ -23,19 +23,37 @@ from pathlib import Path
 
 # ---------- SETTINGS ----------
 # Set the KITS23_DATASET environment variable to point at your own copy of the dataset.
-DATASET_ROOT = Path(os.environ.get("KITS23_DATASET", r"C:\Users\steph\kits23\dataset"))
+DATASET_ROOT = Path(os.environ.get("KITS23_DATASET", r"C:\IPPR Assignment\IPPR_Kidney_Tumour\kits23\dataset"))
 OUTPUT_FOLDER = Path(__file__).resolve().parent        # CSV and pictures are saved here
 
-# Test images: one slice from each of these 10 cases (the middle usable slice).
-# Case 42 was first replaced by 25, then 25 and 41 were replaced by 99 and 86 because Maneet's
-# final list contains 25 and 41. Rule: the free case whose largest tumour is nearest to the old
-# case's (25: 14,736 px -> 99: 5,268 px; 41: 1,823 px -> 86: 1,923 px).
-TEST_CASES = [99, 40, 86, 45, 46, 51, 52, 55, 57, 59]
+# ---- CHANGE OF 15 DEC: 20 of the 50 images were swapped for images with bigger tumours ----
+# The 20 images with the SMALLEST tumours (cases 63, 49, 96, 31, 93, 32, 35, 91, 68 in training and
+# 40, 52, 59, 51, 86 in test; tumours of 553 to 1,670 px) were replaced by 14 new cases.
+# This choice uses the ground truth (tumour size) and is disclosed in the report. Fixed rule for the new
+# cases (decided before any result was looked at): free cases (not used by anyone) from case_summary.csv
+# with no cyst, a largest tumour slice of 6,000 to 20,000 px and 15 to 100 tumour slices; 14 of the 26
+# that qualify were drawn with numpy RandomState(2026), then 5 of them were drawn for test, the rest train.
+OLD_TEST = [99, 55]
+NEW_TEST = [160, 189, 481, 573, 577]
 
-# Training images come from these 22 cases.
-# Cases 22, 36, 38 were replaced by 49, 44, 29 because Abdul uses 22, 36 and 38.
-TRAIN_CASES = [24, 26, 28, 29, 31, 32, 35, 44, 49, 61, 63, 66, 67, 68,
-               73, 79, 84, 89, 91, 93, 95, 96]
+# CHANGE OF 16 DEC: the test images must follow the rule of the handover (tumour at least 4,000 px,
+# organ at least 1,000 px, cyst at most 25%, one slice per patient). Test cases 45, 46 and 57 failed
+# the tumour rule (2,957, 1,694 and 3,100 px) and were replaced. Rule for the replacements, fixed before
+# any result: free cases from case_summary.csv (not used by other members, not in my lists, not in the
+# group-plan range 100 to 112, not in Maneet's list of the pull request), no cyst, largest tumour slice of
+# 6,000 to 20,000 px, 15 to 100 tumour slices; 11 qualified and 3 were drawn with numpy RandomState(2027).
+REPLACEMENT_TEST = [139, 186, 236]
+MIN_TUMOR_PIXELS_REPLACEMENT = 4000       # usable slice for these three cases: tumour at least 4,000 px
+TEST_CASES = OLD_TEST + NEW_TEST + REPLACEMENT_TEST
+
+OLD_TRAIN = [24, 26, 28, 29, 44, 61, 66, 67, 73, 79, 84, 89, 95]
+NEW_TRAIN = [181, 219, 221, 223, 280, 282, 286, 292, 420]
+TRAIN_CASES = OLD_TRAIN + NEW_TRAIN
+
+# For the NEW cases only, a slice is usable when its tumour has at least this many pixels
+# (for the old cases the old limit of 500 px stays, so their slices do not change).
+NEW_CASES = NEW_TEST + NEW_TRAIN
+MIN_TUMOR_PIXELS_NEW = 3000
 
 # Cases used by the other members (every case may belong to ONE member only).
 OTHER_MEMBERS = {
@@ -75,7 +93,12 @@ def load_case(number):
     cyst = (labels == LABEL_CYST).sum(axis=(1, 2))
     organ = kidney + tumor
     cyst_share = cyst / np.maximum(organ + cyst, 1)
-    usable = np.where((tumor >= MIN_TUMOR_PIXELS) & (organ >= MIN_ORGAN_PIXELS)
+    min_tumor = MIN_TUMOR_PIXELS
+    if number in NEW_CASES:
+        min_tumor = MIN_TUMOR_PIXELS_NEW
+    if number in REPLACEMENT_TEST:
+        min_tumor = MIN_TUMOR_PIXELS_REPLACEMENT
+    usable = np.where((tumor >= min_tumor) & (organ >= MIN_ORGAN_PIXELS)
                       & (cyst_share <= MAX_CYST_FRACTION))[0]
 
     zooms = scan.header.get_zooms()[:3]
@@ -196,6 +219,10 @@ def main():
     print("=" * 100)
     n_test = sum(r["set"] == "test" for r in rows)
     n_train = sum(r["set"] == "train" for r in rows)
+    small = [r["image_id"] for r in rows if r["set"] == "test" and r["tumor_px"] < 4000]
+    print(f"Test images under 4,000 px (must be empty): {small}")
+    in_plan = sorted(c for c in mine if 100 <= c <= 112)
+    print(f"My cases inside the group-plan range 100 to 112 (must be empty): {in_plan}")
     print(f"Test images : {n_test} from {len({r['case'] for r in rows if r['set'] == 'test'})} cases")
     print(f"Train images: {n_train} from {len({r['case'] for r in rows if r['set'] == 'train'})} cases")
     print(f"Cases in BOTH sets (must be empty): "

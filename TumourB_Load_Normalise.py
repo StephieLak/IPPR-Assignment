@@ -1,7 +1,7 @@
 """
 TUMOR B - LOADING AND NORMALIZATION (the finished part of the final code)
 
-  list_images()  -> the chosen images (from selected_slices.csv)
+  list_images()  -> the chosen images (from TumourB_Selected_Slices.csv)
   load_image()   -> one slice of one patient, normalized to 8-bit (0-255)
 
 """
@@ -15,20 +15,27 @@ from skimage.filters import threshold_otsu
 
 # ---------------- SETTINGS ----------------
 # Set the KITS23_DATASET environment variable to point at your own copy of the dataset.
-DATASET_ROOT = Path(os.environ.get("KITS23_DATASET", r"C:\Users\steph\kits23\dataset"))
-IMAGE_LIST = Path(__file__).resolve().parent / "selected_slices.csv"   # columns: image_id, set, case, slice
+DATASET_ROOT = Path(os.environ.get("KITS23_DATASET", r"C:\IPPR Assignment\IPPR_Kidney_Tumour\kits23\dataset"))
+IMAGE_LIST = Path(__file__).resolve().parent / "TumourB_Selected_Slices.csv"   # columns: set, case, slices (space-separated)
 LOW_PERCENTILE, HIGH_PERCENTILE = 1, 99      # percentile clipping
 LABEL_KIDNEY, LABEL_TUMOR = 1, 2             # ASSUMED labels (README still to confirm)
 
 
 def list_images(which=None):
-    """The chosen images as a list of dictionaries (image_id, set, case, slice).
-    which = "train", "test", or None for all 50."""
+    """The chosen images as a list of dictionaries (image_id, set, case, slice), one per slice.
+    The CSV has one row per patient with several slice numbers separated by spaces,
+    e.g.  train,24,36 41  ->  case00024_z036, case00024_z041.
+    which = "train", "test", or None for all."""
+    images = []
     with open(IMAGE_LIST, newline="") as f:
-        rows = list(csv.DictReader(f))
-    for row in rows:
-        row["case"], row["slice"] = int(row["case"]), int(row["slice"])   # text -> numbers
-    return [r for r in rows if which is None or r["set"] == which]
+        for row in csv.DictReader(f):
+            if which is not None and row["set"] != which:
+                continue
+            case = int(row["case"])
+            for s in row["slices"].split():
+                images.append({"image_id": f"case{case:05d}_z{int(s):03d}", "set": row["set"],
+                               "case": case, "slice": int(s)})
+    return images
 
 
 def read_slice(volume, axis, index):
@@ -92,7 +99,7 @@ def load_image(case, slice_index):
 
 # ---------------- DEMO: run this file to see one image ----------------
 if __name__ == "__main__":
-    EXAMPLE_IMAGE_ID = "case00025_z056"          # any image_id from selected_slices.csv
+    EXAMPLE_IMAGE_ID = "case00024_z036"         # any image_id from list_images()
 
     chosen = next(r for r in list_images() if r["image_id"] == EXAMPLE_IMAGE_ID)
     data = load_image(chosen["case"], chosen["slice"])
